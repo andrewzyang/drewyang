@@ -1,5 +1,5 @@
 window.SITE = {
- "built": "2026-11-30T05:15:45Z",
+ "built": "2026-11-30T15:07:06Z",
  "site": {
   "name": "&ru’s Substack",
   "description": "Essays, passing thoughts, photo albums, and a scrapbook of images I’ve been collecting since 2017.",
@@ -33,7 +33,7 @@ window.SITE = {
    ],
    "shared": null,
    "link": null,
-   "likes": 1,
+   "likes": 2,
    "restacks": 0,
    "replies": 0
   },
