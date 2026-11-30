@@ -1,0 +1,349 @@
+/* Three panels that open like a tri-fold display: musings, odyssey, taste.
+   One green-grey scale throughout; a photograph comes into colour when you attend to it. */
+
+:root {
+  --base: #f4f6f1;        /* panel face */
+  --base-2: #edf0e9;      /* the middle panel, a step down */
+  --wall: #dce1d6;        /* behind the panels while they open, and beside them on very wide displays */
+  --ink: #0f1a10;
+  --moss: #2f5a39;        /* focus and links */
+  --sage: #56695a;        /* dates and asides; dark enough to read at small sizes */
+  --line: rgb(15 26 16 / .13);
+  --bar: 56px;
+  --pad: clamp(20px, 2.2vw, 40px);
+  --sans: "Mona Sans", "Noto Sans KR", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* panel names: the same family, drawn wide and light */
+  --title-family: var(--sans);
+  --title-stretch: 125%;
+  --title-weight: 300;
+  --title-track: -.012em;
+  --title-size: clamp(34px, 3.5vw, 60px);
+}
+
+/* prototype switch: a wider, squarer face for the panel names */
+.type-b {
+  --title-family: "Anybody", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --title-stretch: 135%;
+  --title-track: 0em;
+  --title-size: clamp(30px, 3.1vw, 54px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { height: 100%; background: var(--wall); }
+
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;                 /* the panels scroll, the page does not */
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 16.5px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: #cfdccd; }
+
+a { color: var(--moss); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+:focus-visible { outline: 2px solid var(--moss); outline-offset: 3px; }
+
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.defs { position: absolute; }
+
+/* ---------------------------------------------------------------- the bar: who this is, and the one action */
+
+.bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--bar);
+  max-width: 1840px;
+  margin: 0 auto;
+  padding: 0 var(--pad);
+  background: var(--base);
+  border-bottom: 1px solid var(--line);
+}
+
+.me { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.face { flex: none; width: 32px; height: 32px; }
+.name { margin: 0; font: 500 16px/1 var(--sans); font-stretch: 118%; }
+.bio { font-size: 13px; color: var(--sage); white-space: nowrap; }
+
+.subscribe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 3px 3px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / .6);
+}
+.subscribe:focus-within { border-color: var(--moss); box-shadow: 0 0 0 3px rgb(47 90 57 / .14); }
+.subscribe input {
+  width: clamp(150px, 17vw, 240px);
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+.subscribe input:focus { outline: none; }
+.subscribe input::placeholder { color: var(--sage); opacity: 1; }
+.subscribe button, .subscribe-link {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--base);
+  font: 500 13px/1 var(--sans);
+  font-stretch: 112%;
+  letter-spacing: .01em;
+  text-decoration: none;
+  cursor: pointer;
+}
+.subscribe button:hover, .subscribe-link:hover { background: var(--moss); }
+.subscribe-link { display: none; }
+
+@media (max-width: 699px) {
+  .subscribe { display: none; }
+  .subscribe-link { display: inline-block; }
+}
+
+/* ---------------------------------------------------------------- the panels */
+
+.screen {
+  display: flex;
+  height: calc(100vh - var(--bar));
+  height: calc(100dvh - var(--bar));
+  max-width: 1840px;
+  margin: 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  perspective: 2200px;
+  perspective-origin: 50% 42%;
+}
+.screen::-webkit-scrollbar { display: none; }
+.screen::after { content: ""; flex: 0 0 14vw; }     /* lets the last panel come to rest at the left edge */
+
+.js .screen { opacity: 0; }
+.js .screen.is-open { opacity: 1; transition: opacity 420ms ease; }
+
+.panel {
+  --bg: var(--base);
+  --dark: .03;
+  position: relative;
+  flex: 0 0 86vw;
+  height: 100%;
+  background: var(--bg);
+  scroll-snap-align: start;
+  transform-origin: left center;
+}
+.panel:nth-child(even) { --bg: var(--base-2); }
+.panel:nth-child(odd) { --dark: .13; }               /* these turn from the light while the panels are folded */
+.panel + .panel { border-left: 1px solid var(--line); }
+
+/* shade laid over a panel while it is at an angle; app.js sets --shade from 1 to 0 */
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: calc(var(--shade, 0) * var(--dark));
+}
+
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: clamp(26px, 5.5vh, 64px) var(--pad) 110px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+}
+.scroll::-webkit-scrollbar { display: none; }
+.scroll:focus-visible { outline-width: 1px; outline-offset: -6px; }
+
+.head { margin-bottom: clamp(26px, 4.6vh, 46px); }
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.head h2 {
+  margin: 0;
+  font-family: var(--title-family);
+  font-size: var(--title-size);
+  font-stretch: var(--title-stretch);
+  font-weight: var(--title-weight);
+  line-height: 1;
+  letter-spacing: var(--title-track);
+}
+.count { font-size: 12.5px; letter-spacing: .06em; color: var(--sage); }
+.gloss { margin: 12px 0 0; font-size: 13.5px; letter-spacing: .01em; color: var(--sage); }
+
+/* the panel's name, small, once its heading has scrolled away */
+.marker {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto 0;
+  margin: 0;
+  padding: 14px var(--pad) 12px;
+  font-family: var(--title-family);
+  font-size: 15px;
+  font-stretch: var(--title-stretch);
+  font-weight: 400;
+  line-height: 1;
+  background: var(--bg);
+  box-shadow: 0 10px 14px 4px var(--bg);        /* soft lower edge, so text slides under it without a line */
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: opacity 240ms ease, transform 240ms ease;
+  pointer-events: none;
+}
+.panel.is-scrolled .marker { opacity: 1; transform: none; }
+
+@media (min-width: 700px) {
+  .panel { flex-basis: 44vw; }
+  .screen::after { flex-basis: 12vw; }
+}
+
+@media (min-width: 1100px) {
+  .screen { overflow: hidden; scroll-snap-type: none; }
+  .screen::after { display: none; }
+  .panel { flex: 1 1 0; min-width: 0; }
+}
+
+/* ---------------------------------------------------------------- photographs */
+
+.ph { position: relative; display: block; overflow: hidden; background: #e2e7dd; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ph .tone {
+  position: absolute;
+  inset: 0;
+  transition: opacity 1600ms cubic-bezier(.4, 0, .2, 1);     /* slow to fade back */
+}
+@media (hover: hover) {
+  .ph:hover .tone, a:hover .ph .tone { opacity: 0; transition-duration: 650ms; }
+}
+a:focus-visible .ph .tone,
+.ph.is-seen .tone,
+.colour .ph .tone { opacity: 0; transition-duration: 650ms; }
+
+/* ---------------------------------------------------------------- shared by the panels */
+
+.stream, .albums, .wall, .tags { margin: 0; padding: 0; list-style: none; }
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  letter-spacing: .03em;
+  color: var(--sage);
+}
+.meta a { color: inherit; text-decoration: none; }
+.meta a:hover { color: var(--moss); text-decoration: underline; }
+
+/* ---------------------------------------------------------------- musings */
+
+.stream > li + li { margin-top: clamp(34px, 5.6vh, 54px); }
+
+.say { font-size: clamp(18px, 1.34vw, 21px); line-height: 1.42; letter-spacing: -.004em; overflow-wrap: break-word; }
+.say p, .say blockquote, .say ul, .say ol { margin: 0 0 .6em; }
+.say > :last-child { margin-bottom: 0; }
+.say blockquote { padding-left: 14px; border-left: 1px solid var(--line); }
+.say ul, .say ol { padding-left: 1.1em; }
+.note .ph { margin-top: 14px; }
+
+.cited { display: block; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); color: inherit; text-decoration: none; }
+.cited b { display: block; font-weight: 500; font-size: 16px; line-height: 1.25; }
+.cited i { display: block; margin-top: 4px; font-style: normal; font-size: 12.5px; letter-spacing: .03em; color: var(--sage); }
+
+.essay h3 { margin: 0; font-weight: 500; font-size: clamp(22px, 1.7vw, 27px); font-stretch: 112%; line-height: 1.16; letter-spacing: -.012em; }
+.essay h3 a { color: inherit; text-decoration: none; }
+.essay h3 a:hover { color: var(--moss); }
+.essay .sub { margin: 8px 0 0; color: #2c3a2e; }
+
+/* ---------------------------------------------------------------- odyssey */
+
+.albums > li + li { margin-top: 40px; }
+.album a { display: block; color: inherit; text-decoration: none; }
+.album h3 { margin: 12px 0 0; font-weight: 500; font-size: 19px; font-stretch: 112%; line-height: 1.2; letter-spacing: -.008em; }
+.album a:hover h3 { color: var(--moss); }
+
+/* ---------------------------------------------------------------- taste */
+
+.tags { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -8px 0 22px; font-size: 13.5px; letter-spacing: .01em; }
+.tags button { padding: 0; border: 0; background: none; color: var(--sage); font: inherit; letter-spacing: inherit; cursor: pointer; }
+.tags button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+
+.wall { columns: 2; column-gap: 10px; }
+.wall > li { margin: 0 0 10px; break-inside: avoid; }
+.wall a { display: block; color: inherit; text-decoration: none; }
+.wall .card { padding: 14px 14px 13px; background: rgb(15 26 16 / .05); }
+.wall .card h3 { margin: 0; font-weight: 500; font-size: 15.5px; line-height: 1.25; }
+.wall .card i { display: block; margin-top: 6px; font-style: normal; font-size: 12.5px; letter-spacing: .03em; color: var(--sage); }
+
+@media (min-width: 1700px) {
+  .wall { columns: 3; }
+}
+
+/* ---------------------------------------------------------------- nothing yet, and the sample layout */
+
+.empty, .sample-note { margin: 0; color: var(--sage); }
+.sample-note { margin-bottom: 18px; font-size: 13px; line-height: 1.45; letter-spacing: .01em; }
+.stream .sample-note { margin-bottom: 14px; }
+
+.sk { display: block; background: #e2e7dd; }
+.sk-line { display: block; height: 10px; margin-top: 13px; background: #d8dfd3; }
+.sk-line.title { width: 72%; height: 14px; margin-top: 0; }
+.sk-line.short { width: 44%; height: 7px; margin-top: 10px; }
+.wall .sk-card { padding: 16px 14px; background: rgb(15 26 16 / .05); }
+.wall .sk-card .sk-line { margin-top: 0; }
+.wall .sk-card .sk-line.short { margin-top: 10px; }
+
+/* ---------------------------------------------------------------- prototype controls */
+
+.proto {
+  position: fixed;
+  z-index: 10;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  max-width: calc(100vw - 28px);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(250 251 248 / .92);
+  color: var(--sage);
+  font-size: 12.5px;
+  line-height: 1.3;
+  letter-spacing: .01em;
+}
+.proto button { padding: 0; border: 0; background: none; color: var(--sage); font: inherit; letter-spacing: inherit; cursor: pointer; }
+.proto button::before { content: "○\00a0"; }
+.proto button[aria-pressed="true"] { color: var(--ink); }
+.proto button[aria-pressed="true"]::before { content: "●\00a0"; }
+
+@media (max-width: 699px) {
+  .proto { left: 10px; right: 10px; bottom: 10px; justify-content: center; border-radius: 18px; }
+}
+
+.noscript { position: fixed; inset: auto 0 0 0; margin: 0; padding: 14px var(--pad); background: var(--base); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
