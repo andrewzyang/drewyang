@@ -9,12 +9,16 @@ Reads (public, no login):
   <site>/api/v1/notes                                 Notes  -> musings
   <site>/api/v1/archive                               posts  -> musings (essays), odyssey, taste
 Writes data.js next to this file. index.html loads it; nothing else is generated.
-If nothing but the time of the run would change, data.js is left untouched, so the
-hourly job in .github/workflows/publish.yml only saves and publishes real changes.
+If nothing but the time of the run would change, data.js is left untouched, so a
+scheduled run only has something to commit when Substack really changed.
 Any failed or unreadable response stops the run and leaves the last good data.js in place.
 
-Requests go through curl: the python.org build on the Mac this was written on has
-no certificate store, so urllib fails TLS verification.
+This cannot run on GitHub: Substack answers GitHub's servers with 403 Forbidden.
+It runs every hour on the author's Mac, which pushes data.js here when it changes;
+GitHub Pages then publishes the repository as it is.
+
+Requests go through curl: the python.org build on that Mac has no certificate
+store, so urllib fails TLS verification.
 """
 import datetime
 import html
