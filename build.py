@@ -110,6 +110,11 @@ def render(node):
     return kids  # doc, and anything unknown: keep its text
 
 
+def plain(text):
+    """Lower-case words only, so a post titled with a Note's words matches that Note."""
+    return " ".join(re.findall(r"\w+", (text or "").lower()))
+
+
 def note(item):
     c = item["comment"]
     body = render(c["body_json"]) if c.get("body_json") else ""
@@ -175,6 +180,12 @@ def main():
     notes.sort(key=lambda n: n["date"], reverse=True)
     posts.sort(key=lambda p: p["date"], reverse=True)
 
+    # A Note can also be published as a post so that it shows on Substack's Home.
+    # Here it appears once, as the Note (the original, with its likes).
+    said = {plain(n["text"]) for n in notes if plain(n["text"])}
+    copies = [p for p in posts if p["panel"] == "musings" and plain(p["title"]) in said]
+    posts = [p for p in posts if p not in copies]
+
     data = {
         "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "site": {"name": m.group(1), "description": m.group(2), "url": SITE, "subscribe": f"{SITE}/subscribe"},
@@ -193,7 +204,8 @@ def main():
 
     by_panel = {name: sum(p["panel"] == name for p in posts) for name in ("musings", "odyssey", "taste")}
     print(f"data.js {'unchanged' if same else 'written'}: {len(notes)} notes, {len(posts)} posts "
-          f"(essays {by_panel['musings']}, odyssey {by_panel['odyssey']}, taste {by_panel['taste']})")
+          f"(essays {by_panel['musings']}, odyssey {by_panel['odyssey']}, taste {by_panel['taste']}; "
+          f"{len(copies)} copies of Notes left out)")
 
 
 if __name__ == "__main__":
